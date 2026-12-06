@@ -112,21 +112,56 @@ def _load_yolo_class():
     return YOLO
 
 
-def _download_weights_from_hf(repo_id: str, filename: str = "best.pt") -> Path | None:
+def _download_weights_from_hf(
+    repo_id: str,
+    filename: str = "best.pt",
+    dest_dir: Path | None = None,
+) -> Path | None:
     if not repo_id:
         return None
+    target_dir = dest_dir or DEFAULT_WEIGHTS.parent
     try:
         from huggingface_hub import hf_hub_download
-        DEFAULT_WEIGHTS.parent.mkdir(parents=True, exist_ok=True)
+        target_dir.mkdir(parents=True, exist_ok=True)
         downloaded = hf_hub_download(
             repo_id=repo_id,
             filename=filename,
-            local_dir=str(DEFAULT_WEIGHTS.parent),
+            local_dir=str(target_dir),
         )
         return Path(downloaded)
     except Exception as exc:
         print(f"[Weights] Hugging Face auto-download failed ({repo_id}/{filename}): {exc}")
         return None
+
+
+def _resolve_missing_weights(weights_path: Path) -> Path:
+    if weights_path.exists():
+        return weights_path
+    norm = weights_path.as_posix()
+    if "fragment_detection" in norm:
+        downloaded = _download_weights_from_hf(
+            DEFAULT_HF_REPO_ID,
+            filename="detection/best.pt",
+            dest_dir=ROOT / "ikas_project" / "fragment_detection" / "weights",
+        )
+        if downloaded and downloaded.exists():
+            # hf_hub_download with local_dir preserves 'detection/best.pt' subdir;
+            # normalize to weights_path if needed.
+            if downloaded != weights_path:
+                weights_path.parent.mkdir(parents=True, exist_ok=True)
+                import shutil
+                shutil.copy2(downloaded, weights_path)
+                return weights_path
+            return downloaded
+    elif "fragment_segmentation" in norm:
+        downloaded = _download_weights_from_hf(
+            DEFAULT_HF_REPO_ID,
+            filename="best.pt",
+            dest_dir=DEFAULT_WEIGHTS.parent,
+        )
+        if downloaded and downloaded.exists():
+            return downloaded
+    return weights_path
 
 
 def _default_weights():
@@ -643,7 +678,7 @@ def _write_track_rows(writer, frame_index, result, override_track_ids=None):
 
 def track_video(args):
     video_path = Path(args.video).expanduser().resolve()
-    weights_path = Path(args.weights).expanduser().resolve()
+    weights_path = _resolve_missing_weights(Path(args.weights).expanduser().resolve())
     output_dir = Path(args.output_dir).expanduser().resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 

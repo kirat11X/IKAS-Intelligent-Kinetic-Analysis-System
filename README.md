@@ -33,23 +33,27 @@ flowchart LR
 
 ## Model Performance
 
-Trained **YOLOv8m-seg** for 100 epochs at `640×640` (`batch=2`) on `master_data_seg.yaml`.
+Two **YOLOv8m** models are trained for 100 epochs (`batch=2`) on unified single-class (`0: rock_fragment`) data:
 
-| Metric | Box (B) | Mask (M) |
-| :--- | :---: | :---: |
-| **Precision** | 0.883 | 0.874 |
-| **Recall** | 0.754 | 0.742 |
-| **mAP@50** | **0.852** | **0.837** |
-| **mAP@50-95** | 0.576 | 0.499 |
+| Model Variant | Task | Dataset Manifest | `imgsz` | Box P | Box R | Box mAP@50 | Box mAP@50-95 | Mask mAP@50 | Mask mAP@50-95 |
+| :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **YOLOv8m-seg** *(default)* | Instance Segmentation | `master_data_seg.yaml` | `640` | `0.883` | `0.754` | **0.852** | **0.576** | **0.837** | **0.499** |
+| **YOLOv8m** | Bounding-Box Detection | `master_data.yaml` | `800` | `0.821` | `0.679` | **0.772** | **0.535** | — | — |
+
+- **Use Segmentation (`YOLOv8m-seg`)** when you want pixel-level fragment masks and accurate `mask_area_px` for optical-expansion Z-depth estimation.
+- **Use Detection (`YOLOv8m`)** when you only need fast bounding boxes and 2D trajectories.
+- Both models can be selected directly in the Streamlit sidebar (**Model Variant** dropdown) or uploaded as custom `.pt`/`.onnx` weights.
 
 > **Dataset Note:** Adjacent fragment datasets (including stone and glass fragment sources) were intentionally unified under a single `rock_fragment` class (ID `0`) to improve shape generalization across varied textures and lighting.
 
-![Training Results](assets/results.png)
+![Segmentation Training Results](assets/results.png)
 
 <details>
-<summary>Validation Confusion Matrix</summary>
+<summary>Detection Training Results & Validation Confusion Matrix</summary>
 
-![Confusion Matrix](assets/confusion_matrix.png)
+| Detection Training Results | Segmentation Confusion Matrix |
+| :---: | :---: |
+| ![Detection Results](assets/detection_results.png) | ![Confusion Matrix](assets/confusion_matrix.png) |
 
 </details>
 

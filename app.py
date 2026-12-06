@@ -243,7 +243,33 @@ with st.sidebar:
         help="A fragment track must appear in at least this many frames to be "
              "included in the kinematics summary CSV. Recommended: 3–5.",
     )
-    weights = st.text_input("YOLO Weights Path", value="ikas_project/fragment_segmentation/weights/best.pt", help="Local .pt/.onnx path (auto-downloads from Hugging Face if missing).")
+    model_choice = st.selectbox(
+        "Model Variant",
+        [
+            "Segmentation (YOLOv8m-seg)",
+            "Detection (YOLOv8m)",
+            "Custom Path / Upload",
+        ],
+        help="Choose between instance segmentation (YOLOv8m-seg, outputs pixel masks + Z-depth proxy), bounding-box detection (YOLOv8m, faster), or upload/specify custom weights.",
+    )
+    uploaded_weights = None
+    if model_choice == "Segmentation (YOLOv8m-seg)":
+        weights = "ikas_project/fragment_segmentation/weights/best.pt"
+        st.caption("Uses `ikas_project/fragment_segmentation/weights/best.pt` (auto-downloads from HF if missing).")
+    elif model_choice == "Detection (YOLOv8m)":
+        weights = "ikas_project/fragment_detection/weights/best.pt"
+        st.caption("Uses `ikas_project/fragment_detection/weights/best.pt` (auto-downloads from HF if missing).")
+    else:
+        weights = st.text_input(
+            "Custom YOLO Weights Path",
+            value="ikas_project/fragment_segmentation/weights/best.pt",
+            help="Local .pt/.onnx path (ignored if a weights file is uploaded below).",
+        )
+        uploaded_weights = st.file_uploader(
+            "Or Upload Weights (.pt / .onnx)",
+            type=["pt", "onnx"],
+            help="Upload custom YOLOv8 detection or segmentation weights.",
+        )
     
     st.subheader("Safety Parameters")
     flyrock_threshold = st.number_input("Flyrock Speed Threshold (m/s)", value=100.0, step=10.0, help="Speed cutoff (m/s) above which fragments are flagged in red and written to flyrock_alerts.csv.")
@@ -297,6 +323,15 @@ if run_button:
             gt_path = _upload_path(upload_dir, uploaded_gt.name)
             with open(gt_path, "wb") as f:
                 f.write(uploaded_gt.getbuffer())
+
+        # Save custom uploaded weights if provided
+        if uploaded_weights is not None:
+            weights_upload_dir = upload_dir / "weights"
+            weights_upload_dir.mkdir(parents=True, exist_ok=True)
+            weights_file = _upload_path(weights_upload_dir, uploaded_weights.name)
+            with open(weights_file, "wb") as f:
+                f.write(uploaded_weights.getbuffer())
+            weights = str(weights_file)
 
         st.markdown("---")
         st.markdown("### 🔄 Execution Logs")
