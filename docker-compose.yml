@@ -1,0 +1,36 @@
+services:
+  ikas-cpu:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8501:8501"
+    environment:
+      - IKAS_HF_REPO_ID=${IKAS_HF_REPO_ID:-kritansh/IKAS-Intelligent-Kinetic-Analysis-System}
+    volumes:
+      - ./ikas_project:/app/ikas_project
+      - ./tracking_runs:/app/tracking_runs
+      - ./videos:/app/videos
+    restart: unless-stopped
+
+  ikas-gpu:
+    build:
+      context: .
+      dockerfile: Dockerfile.gpu
+    profiles: ["gpu"]
+    ports:
+      - "8501:8501"
+    environment:
+      - IKAS_HF_REPO_ID=${IKAS_HF_REPO_ID:-kritansh/IKAS-Intelligent-Kinetic-Analysis-System}
+    volumes:
+      - ./ikas_project:/app/ikas_project
+      - ./tracking_runs:/app/tracking_runs
+      - ./videos:/app/videos
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped

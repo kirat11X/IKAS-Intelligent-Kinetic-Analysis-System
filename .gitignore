@@ -1,0 +1,43 @@
+# Python / Caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Virtual environments
+ikas_env/
+venv/
+.venv/
+
+# Datasets & raw/scratch media
+data/
+data_2/
+scratch/
+videos/
+*.mp4
+*.avi
+*.mov
+
+# Model weights & offline wheels (host weights on Hugging Face)
+models/
+*.pt
+*.onnx
+*.whl
+yolo_packages/
+ikas_project/*/weights/*.pt
+ikas_project/*/weights/*.onnx
+ikas_project/*/val_batch*.jpg
+ikas_project/*/train_batch*.jpg
+ikas_project/*/labels.jpg
+
+# Runtime outputs & archives
+runs/
+tracking_runs/
+*.tar.gz
+*.zip
+
+# Internal notes / local tooling / docs
+skills/
+SYSTEM_PROMPT.md
+*.pdf

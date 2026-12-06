@@ -1,0 +1,69 @@
+path: ./data
+
+train:
+  - "Rock fragments.v4i.yolov8-obb/train/images"
+  - "Coral Fragment Detection.v1i.yolov9/train/images"
+  - "final project.v3i.yolov8/train/images"
+  - "fragment-detect.v4i.yolov8/train/images"
+  - "fragment.v2i.yolov8-obb/train/images"
+  - "Glass Fragment Detection.v17i.yolov8-obb/train/images"
+  - "none_od.v1i.yolov8/train/images"
+  - "Rock Classification.v2i.yolov8/train/images"
+  - "Rock Detection.v2-rock_rocks_new.yolov8/train/images"
+  - "Rock Fragment IS.v1i.yolov8-obb/train/images"
+  - "rock.v1-20250908-1600.yolov8-obb/train/images"
+  - "rock.v1i.yolov8/train/images"
+  - "Rock.v1i.yolov8/train/images"
+  - "rock.v1i.yolov8(1)/train/images"
+  - "rock.v1i.yolov8(2)/train/images"
+  - "rock.v1i.yolov8(3)/train/images"
+  - "rock.v1i.yolov8(4)/train/images"
+  - "rock.v2-v6-detection-only.yolov8/train/images"
+  - "rock.v6i.yolov8/train/images"
+  - "rock.v27i.yolov8/train/images"
+  - "SAM fragment.v7-all-0-105.yolov8-obb/train/images"
+  - "stone.v1i.yolov8-obb/train/images"
+
+val:
+  - "Rock fragments.v4i.yolov8-obb/test/images"
+  - "Coral Fragment Detection.v1i.yolov9/valid/images"
+  - "final project.v3i.yolov8/valid/images"
+  - "fragment-detect.v4i.yolov8/valid/images"
+  - "fragment.v2i.yolov8-obb/valid/images"
+  - "Glass Fragment Detection.v17i.yolov8-obb/valid/images"
+  - "none_od.v1i.yolov8/test/images"
+  - "Rock Classification.v2i.yolov8/valid/images"
+  - "Rock Detection.v2-rock_rocks_new.yolov8/valid/images"
+  - "Rock Fragment IS.v1i.yolov8-obb/valid/images"
+  - "rock.v1i.yolov8/test/images"
+  - "Rock.v1i.yolov8/valid/images"
+  - "rock.v1i.yolov8(1)/valid/images"
+  - "rock.v1i.yolov8(3)/valid/images"
+  - "rock.v2-v6-detection-only.yolov8/valid/images"
+  - "rock.v6i.yolov8/valid/images"
+  - "rock.v27i.yolov8/valid/images"
+  - "stone.v1i.yolov8-obb/valid/images"
+
+test:
+  - "Rock fragments.v4i.yolov8-obb/test/images"
+  - "final project.v3i.yolov8/test/images"
+  - "fragment-detect.v4i.yolov8/test/images"
+  - "fragment.v2i.yolov8-obb/test/images"
+  - "Glass Fragment Detection.v17i.yolov8-obb/test/images"
+  - "none_od.v1i.yolov8/test/images"
+  - "Rock Classification.v2i.yolov8/test/images"
+  - "Rock Detection.v2-rock_rocks_new.yolov8/test/images"
+  - "Rock Fragment IS.v1i.yolov8-obb/test/images"
+  - "rock.v1i.yolov8/test/images"
+  - "Rock.v1i.yolov8/test/images"
+  - "rock.v1i.yolov8(1)/test/images"
+  - "rock.v1i.yolov8(3)/test/images"
+  - "rock.v2-v6-detection-only.yolov8/test/images"
+  - "rock.v27i.yolov8/test/images"
+  - "stone.v1i.yolov8-obb/test/images"
+
+# Source labels currently use class ids 0 through 10. Remap all labels to
+# class id 0 before changing this to a single-class nc: 1 dataset.
+nc: 1
+names:
+  0: rock_fragment
