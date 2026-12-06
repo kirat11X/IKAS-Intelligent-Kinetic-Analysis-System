@@ -35,6 +35,24 @@ Real inference and kinematic analysis outputs across high-speed trials, falling 
 
 ---
 
+## Demo Videos & Presentation (`Demo/`)
+
+Full walkthroughs, social reels, and slide deck hosted in [`Demo/`](Demo/) (also mirrored on [Hugging Face Models](https://huggingface.co/kritansh/IKAS-Intelligent-Kinetic-Analysis-System/tree/main/Demo) and [Hugging Face Datasets](https://huggingface.co/datasets/kritansh/IKAS-Intelligent-Kinetic-Analysis-System/tree/main/Demo)):
+
+- **Presentation:** [`Demo/IKAS_Project_Presentation.pptx`](Demo/IKAS_Project_Presentation.pptx) (12-slide widescreen deck)
+- **5-Minute Complete Codebase & Workings Deep Dive:** [`Demo/video_03_codebase_and_workings_deep_dive.mp4`](Demo/video_03_codebase_and_workings_deep_dive.mp4)
+- **2-Minute Walkthroughs:**
+  - [`Demo/video_01_project_progress_and_results.mp4`](Demo/video_01_project_progress_and_results.mp4) — Project progress, dataset curation, model training & live results
+  - [`Demo/video_02_architecture_and_calibration.mp4`](Demo/video_02_architecture_and_calibration.mp4) — 6-stage architecture, pinhole & homography calibration & GPU presets
+- **30-Second Instagram Reels (9:16 Vertical):**
+  1. [`Demo/reel_01_camera_vs_physical.mp4`](Demo/reel_01_camera_vs_physical.mp4) — Non-contact camera velocity vs. physical instruments
+  2. [`Demo/reel_02_models_and_dataset.mp4`](Demo/reel_02_models_and_dataset.mp4) — Unified 61,777-file dataset + YOLOv8m-seg & YOLOv8m
+  3. [`Demo/reel_03_live_tracking_demo.mp4`](Demo/reel_03_live_tracking_demo.mp4) — TrialPreprocessor + live falling-rock tracking
+  4. [`Demo/reel_04_calibration_and_kinematics.mp4`](Demo/reel_04_calibration_and_kinematics.mp4) — Pinhole/homography calibration, Capture FPS & Z-depth proxy
+  5. [`Demo/reel_05_dashboard_and_docker.mp4`](Demo/reel_05_dashboard_and_docker.mp4) — Streamlit UI, HF auto-download & cross-OS Docker
+
+---
+
 ## Architecture
 
 ```mermaid

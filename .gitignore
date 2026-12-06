@@ -16,6 +16,7 @@ data_2/
 scratch/
 videos/
 *.mp4
+!Demo/*.mp4
 *.avi
 *.mov
 
