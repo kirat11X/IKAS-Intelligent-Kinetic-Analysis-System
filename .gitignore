@@ -27,6 +27,8 @@ models/
 *.whl
 yolo_packages/
 ikas_project/*/weights/*.pt
+!ikas_project/fragment_segmentation/weights/best.pt
+!ikas_project/fragment_detection/weights/best.pt
 ikas_project/*/weights/*.onnx
 ikas_project/*/val_batch*.jpg
 ikas_project/*/train_batch*.jpg
