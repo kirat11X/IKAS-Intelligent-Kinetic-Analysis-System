@@ -17,6 +17,7 @@ An end-to-end computer vision and scientific-Python R&D pipeline for **instance 
 ---
 
 ## Working Outputs & Showcase
+![VIDEO-RESULTS](resultss.mp4)
 
 Real inference and kinematic analysis outputs across high-speed trials, falling rocks, and outdoor gravel scenes:
 
