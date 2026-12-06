@@ -131,8 +131,31 @@ st.markdown("""
 
 # Application Header
 st.title("Intelligent Kinetic Analysis System")
-st.markdown("### Advanced Fragment Tracking & Flyrock Hazard Detection Pipeline")
-st.markdown("Upload high-speed trial footage to automatically compute spatio-temporal trajectories, analyze fragmentation kinematics, and detect flyrock hence performing analysis.")
+st.markdown("### Advanced Fragment Tracking & High-Velocity Outlier Detection Pipeline")
+st.markdown("Upload high-speed trial footage to automatically compute spatio-temporal trajectories, analyze fragmentation kinematics, and flag high-velocity outlier tracks.")
+
+with st.expander("📖 Calibration Reference & Recommended Settings (Good GPU / Best Output)", expanded=False):
+    st.markdown("""
+#### How Spatial & Temporal Calibration Works
+- **Pinhole Camera Calibration** *(used when Source Control Points are empty)*:
+  `meters_per_px = Distance * (Sensor_Width / Digital_Zoom / Video_Width) / (Focal_Length * Optical_Zoom)`
+- **Perspective Homography** *(recommended for angled cameras)*:
+  Providing **Source Control Points** (`x0,y0 x1,y1 x2,y2 x3,y3`) + **Region Width/Height (m)** fits a 4-point planar transform (`ViewTransformer`) to eliminate foreshortening error. Generate points interactively with `python view_transformer.py --video trial.mp4`.
+- **Temporal Scaling**:
+  `dt = 1 / Capture_FPS`, with high-speed playback multiplier `Capture_FPS / Playback_FPS`.
+
+#### Recommended Settings on a Good GPU (8–12+ GB VRAM, Best Output)
+| Parameter | Good GPU / Best Output | Notes |
+| :--- | :--- | :--- |
+| **Inference Image Size (`imgsz`)** | `1280` (or `1536` on 16+ GB) | Resolves small/distant fragments far better than `640`. |
+| **YOLO Confidence Threshold** | `0.30` – `0.40` | Recovers fast motion-blurred fragments; tracking + filter remove noise. |
+| **Max Fragment Area (%)** | `20%` | Rejects giant background false positives and flash blobs. |
+| **Min Detections per Track** | `3` – `5` frames | Prunes transient 1–2 frame blips. |
+| **Speed Smoothing Window** | `0.2` – `0.5` s (`1.0` s if noisy) | Preserves crisp peak speeds without jitter. |
+| **Trial Filter** | **Off** on clean clips / **On** with flashes or static rock piles | When **On**, requires `S > Sat` & `V > Val` exclusion + `diff > Motion`. |
+| **Motion Difference / Min Area** | `6` – `10` / `64` – `100` px | Lower `Motion Difference` (`6`) captures slower-moving fragments. |
+""")
+
 st.markdown("---")
 
 # Sidebar Configuration
@@ -142,14 +165,14 @@ with st.sidebar:
     st.header("⚙️ Pipeline Configuration")
     
     st.subheader("Camera Optics")
-    focal_length = st.number_input("Focal Length (mm)", value=50.0, step=1.0)
-    sensor_width = st.number_input("Sensor Width (mm)", value=36.0, step=1.0)
-    optical_zoom = st.number_input("Optical Zoom (x)", value=1.0, step=0.1)
-    digital_zoom = st.number_input("Digital Zoom (x)", value=1.0, step=0.1)
+    focal_length = st.number_input("Focal Length (mm)", value=50.0, step=1.0, help="Physical lens focal length in mm (multiplied by Optical Zoom).")
+    sensor_width = st.number_input("Sensor Width (mm)", value=36.0, step=1.0, help="Physical camera sensor width in mm (e.g. 36.0 for full-frame, ~6.4–14.0 for high-speed CMOS).")
+    optical_zoom = st.number_input("Optical Zoom (x)", value=1.0, step=0.1, help="Optical lens zoom multiplier (scales effective focal length).")
+    digital_zoom = st.number_input("Digital Zoom (x)", value=1.0, step=0.1, help="In-camera crop / digital zoom factor (reduces effective sensor width).")
     
     st.subheader("Scene Geometry")
-    distance = st.number_input("Distance to Trial (m)", value=10.0, step=0.5)
-    video_width = st.number_input("Video Width (px)", value=1920, step=10)
+    distance = st.number_input("Distance to Trial (m)", value=10.0, step=0.5, help="Camera-to-trial-plane Z distance in metres (used for pinhole scale when homography is not set).")
+    video_width = st.number_input("Video Width (px)", value=1920, step=10, help="Horizontal resolution of the video in pixels (used to compute sensor pixel pitch).")
 
     st.subheader("Perspective Calibration (optional)")
     source_pts = st.text_input(
@@ -158,64 +181,62 @@ with st.sidebar:
         placeholder="x0,y0 x1,y1 x2,y2 x3,y3",
         help=(
             "Four pixel coords of a known flat region (top-left \u2192 top-right \u2192 "
-            "bottom-right \u2192 bottom-left). Run: python view_transformer.py --image trial.mp4"
+            "bottom-right \u2192 bottom-left). Run: python view_transformer.py --video trial.mp4"
         ),
     )
     target_w = st.number_input(
         "Calibration Region Width (m)", value=25.0, step=0.5,
-        help="Real-world width of the region defined by the control points.",
+        help="Real-world width (m) of the planar rectangle defined by Source Control Points.",
     )
     target_h = st.number_input(
         "Calibration Region Height (m)", value=40.0, step=0.5,
-        help="Real-world height of the region defined by the control points.",
+        help="Real-world height (m) of the planar rectangle defined by Source Control Points.",
     )
     speed_window = st.number_input(
         "Speed Smoothing Window (s)", value=1.0, step=0.1, min_value=0.0,
-        help="Rolling window for speed averaging. Larger = smoother but more lag. 0 = disabled.",
+        help="Rolling window for speed averaging. 0.2–0.5s for crisp peaks; 1.0s for smoother curves; 0 disables.",
     )
     
     st.subheader("Temporal Calibration")
-    capture_fps = st.number_input("Capture FPS (True)", value=10000.0, step=100.0)
-    playback_fps = st.number_input("Playback FPS (Encoded)", value=30.0, step=1.0)
+    capture_fps = st.number_input("Capture FPS (True)", value=10000.0, step=100.0, help="True high-speed acquisition rate (frames/sec). Determines dt = 1 / Capture FPS for m/s speed.")
+    playback_fps = st.number_input("Playback FPS (Encoded)", value=30.0, step=1.0, help="Encoded video container FPS (used to compute the slow-motion time multiplier).")
     
     st.subheader("Model Parameters")
-    imgsz = st.number_input("Inference Image Size (px)", value=1280, step=32, help="Increase to 1280 or higher if small fragments are being missed.")
+    imgsz = st.number_input("Inference Image Size (px)", value=1280, step=32, help="YOLO input resolution. 1280 recommended on a good GPU (≥8 GB VRAM) to resolve small fragments.")
     conf_thresh = st.slider(
         "YOLO Confidence Threshold",
         min_value=0.05, max_value=0.95, value=0.55, step=0.05,
         format="%.2f",
-        help="Minimum detection confidence for YOLO to accept a fragment. "
-             "Lower → more detections (may include noise). "
-             "Higher → only high-certainty fragments (may miss faint ones). "
-             "Default: 0.55.",
+        help="Minimum detection confidence. Use 0.30–0.40 on fast/blurred footage or 0.55 on clean studio clips.",
     )
     max_area_ratio = st.number_input(
         "Max Fragment Area (% of frame)", value=20, step=1, min_value=1, max_value=80,
         help="Reject any detection whose bounding box exceeds this % of the total frame area. "
-             "Eliminates flash blobs and person-group false positives. Default: 20%."
+             "Eliminates flash blobs and oversized false positives. Default: 20%."
     ) / 100.0
     min_det = st.slider(
         "Min Detections per Track (frames)",
         min_value=1, max_value=30, value=3, step=1,
         help="A fragment track must appear in at least this many frames to be "
-             "included in the kinematics summary CSV. "
-             "Raise to filter out fleeting false-positive blips. Default: 3.",
+             "included in the kinematics summary CSV. Recommended: 3–5.",
     )
-    weights = st.text_input("YOLO Weights Path", value="ikas_project/fragment_segmentation/weights/best.pt", help="Path to the model weights to use for inference.")
+    weights = st.text_input("YOLO Weights Path", value="ikas_project/fragment_segmentation/weights/best.pt", help="Local .pt/.onnx path (auto-downloads from Hugging Face if missing).")
     
     st.subheader("Safety Parameters")
-    flyrock_threshold = st.number_input("Flyrock Speed Threshold (m/s)", value=100.0, step=10.0)
+    flyrock_threshold = st.number_input("Flyrock Speed Threshold (m/s)", value=100.0, step=10.0, help="Speed cutoff (m/s) above which fragments are flagged in red and written to flyrock_alerts.csv.")
 
     st.subheader("Trial Preprocessing")
-    trial_mode = st.checkbox("Enable Trial Filter", value=True, help="Enable flash masking and temporal differencing to filter false positive YOLO detections.")
+    trial_mode = st.checkbox("Enable Trial Filter", value=True, help="Enable HSV flash masking and temporal differencing to suppress glare and static-background false positives.")
     if trial_mode:
         trial_sat_thresh = st.number_input("Flash Saturation Threshold", value=150, step=5,
-            help="HSV saturation threshold. Higher = only flag intense orange/red glow, not ambient.")
+            help="HSV saturation cutoff (0–255). Pixels with S > this AND V > Flash Value are masked.")
         trial_val_thresh = st.number_input("Flash Value Threshold", value=200, step=5,
-            help="HSV brightness threshold. Higher = only flag white-hot core, not general glow.")
-        trial_diff_thresh = st.number_input("Motion Difference Threshold", value=10, step=2)
-        trial_min_area = st.number_input("Minimum Fragment Area (px)", value=100, step=10)
-        trial_debug = st.checkbox("Save Debug Overlays", value=False, help="Saves per-frame debug images with mask overlays.")
+            help="HSV brightness cutoff (0–255). Higher = only mask intense white-hot glare cores.")
+        trial_diff_thresh = st.number_input("Motion Difference Threshold", value=10, step=2,
+            help="Inter-frame grayscale difference cutoff (0–255). Lower (6–8) retains slower fragments; higher suppresses background jitter.")
+        trial_min_area = st.number_input("Minimum Fragment Area (px)", value=100, step=10,
+            help="Minimum bounding-box area (px²) kept after filtering. Drops small dust/speckle artifacts.")
+        trial_debug = st.checkbox("Save Debug Overlays", value=False, help="Saves per-frame debug images showing flash mask (red) and motion mask (green).")
 
 # Main Workspace
 col1, col2 = st.columns([1, 1])

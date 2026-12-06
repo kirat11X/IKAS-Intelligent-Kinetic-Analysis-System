@@ -51,6 +51,52 @@ Trained **YOLOv8m-seg** for 100 epochs at `640×640` (`batch=2`) on `master_data
 
 ---
 
+## Calibration & Parameter Reference
+
+### Calibration Math
+1. **Pinhole Spatial Calibration** *(used automatically when Perspective Control Points are omitted)*:
+   $$\text{pixel\_pitch}_{\text{mm}} = \frac{\text{Sensor Width} / \text{Digital Zoom}}{\text{Video Width (px)}}, \qquad \text{meters\_per\_px} = \text{Distance} \times \frac{\text{pixel\_pitch}_{\text{mm}}}{\text{Focal Length} \times \text{Optical Zoom}}$$
+   Physical scale factor: $\text{px\_per\_meter} = 1 / \text{meters\_per\_px}$.
+   *(Alternative interactive 2-point pixel calibration: `python calibrate_scale.py --video trial.mp4 --known-length 1.0`)*
+2. **Perspective Homography Calibration** *(recommended for angled cameras)*:
+   Supplying **Source Control Points** (`x0,y0 x1,y1 x2,y2 x3,y3` ordered top-left → top-right → bottom-right → bottom-left) plus **Calibration Region Width / Height (m)** fits a planar homography via `ViewTransformer` (`view_transformer.py`), removing perspective foreshortening. Pick points interactively with:
+   ```bash
+   python view_transformer.py --video trial.mp4
+   ```
+3. **Temporal Time-Dilation Calibration**:
+   Physical frame delta is $\Delta t = 1 / \text{Capture FPS}$, giving slow-motion multiplier $\text{Capture FPS} / \text{Playback FPS}$. Always set **Capture FPS** to the real high-speed camera recording rate for accurate $\text{m/s}$ speeds.
+
+### Every Parameter Explained & Recommended Settings (Good GPU / Best Output)
+
+| Section | Parameter | What It Does | Recommended (Good GPU ≥ 8 GB VRAM, Best Output) |
+| :--- | :--- | :--- | :--- |
+| **Camera Optics** | `Focal Length (mm)` | Lens focal length (`50.0` default). Multiplied by Optical Zoom. | Match exact lens spec (e.g., `24`, `35`, `50`) |
+| | `Sensor Width (mm)` | Physical sensor width (`36.0` full-frame default). Sets pixel pitch. | Match camera datasheet (e.g., `36.0` FF, `23.5` APS-C, `14.0` high-speed CMOS) |
+| | `Optical Zoom (x)` | Lens zoom multiplier (`1.0` default); scales effective focal length. | Exact optical zoom used during recording |
+| | `Digital Zoom (x)` | In-camera digital crop multiplier (`1.0` default); shrinks effective sensor width. | `1.0` (avoid digital zoom if possible) |
+| **Scene Geometry** | `Distance to Trial (m)` | Camera-to-trial-plane Z distance in metres (`10.0` default). | Measure physical distance accurately (overridden if homography is set) |
+| | `Video Width (px)` | Horizontal frame width (`1920` default) for pixel-pitch computation. | Match actual video resolution (`1920`, `1280`, `3840`) |
+| **Perspective (Optional)** | `Source Control Points` | 4 pixel corners (`x0,y0 ...`) of a known flat rectangle in the scene. | **Recommended whenever camera is angled** (run `view_transformer.py`) |
+| | `Calibration Region Width (m)` | Real-world physical width ($W$) of the 4-point calibration rectangle. | Exact measured width in metres |
+| | `Calibration Region Height (m)` | Real-world physical height ($H$) of the 4-point calibration rectangle. | Exact measured height in metres |
+| | `Speed Smoothing Window (s)` | Uniform rolling-window duration for smoothing instantaneous speed (`0` = off). | **`0.2` – `0.5` s** for crisp peaks; `1.0` s if tracks are jittery |
+| **Temporal** | `Capture FPS (True)` | True physical camera frame rate (`10000` default). Controls $\Delta t$ for $\text{m/s}$. | Exact camera FPS (e.g., `240`, `1000`, `10000`) |
+| | `Playback FPS (Encoded)` | Encoded container FPS (`30` default) for slow-motion playback scaling. | Exact video file FPS (`30` or `60`) |
+| **Model** | `Inference Image Size (px)` | YOLO input size (`imgsz`). Higher catches smaller/distant debris. | **`1280`** (best speed/detail on 8–12 GB GPU; **`1536`** on 16+ GB GPU) |
+| | `YOLO Confidence Threshold` | Minimum confidence (`0.05`–`0.95`) to keep a fragment detection. | **`0.30` – `0.40`** (captures motion-blurred fragments); `0.50`–`0.55` on clean clips |
+| | `Max Fragment Area (% of frame)` | Drops detections larger than this % of frame area (`20%` default). | **`20%`** (`15%`–`20%`) |
+| | `Min Detections per Track` | Minimum frames a track must persist (`3` default) to enter `track_summary.csv`. | **`3` – `5`** frames |
+| | `YOLO Weights Path` | Path to `.pt` or `.onnx` checkpoint (auto-downloads from HF if missing). | `ikas_project/fragment_segmentation/weights/best.pt` |
+| **Safety** | `Flyrock Speed Threshold (m/s)` | Cutoff (`100.0` default) flagging fast outlier tracks in red + `flyrock_alerts.csv`. | Trial-specific (e.g., `5`–`15` m/s falling rocks, `100+` m/s high-speed trials) |
+| **Trial Preprocessing** | `Enable Trial Filter` | Enables HSV flash masking + temporal frame differencing before tracking. | **Off** on clean/studio clips; **On** with bright glare or static rock piles |
+| | `Flash Saturation Threshold` | HSV Saturation cutoff (`150` default); masks pixels with $S > \text{Sat}$ and $V > \text{Val}$. | `150` (raise to `170`–`190` to preserve sunlit orange rocks) |
+| | `Flash Value Threshold` | HSV Brightness cutoff (`200` default); masks only intense bright glare cores. | `200` (`220` to only mask saturated white-hot glare) |
+| | `Motion Difference Threshold` | Inter-frame grayscale diff threshold (`10` default) for `motion_mask`. | **`6` – `8`** for slow/small objects; `10`–`15` to reject camera shake |
+| | `Minimum Fragment Area (px)` | Minimum bbox pixel area (`100` default) kept by the trial filter. | **`64` – `100` px** |
+| | `Save Debug Overlays` | Saves per-frame red (`flash_mask`) + green (`motion_mask`) images to `trial_debug/`. | Enable when tuning thresholds |
+
+---
+
 ## Quickstart
 
 ### 1. Local Python Setup
@@ -76,13 +122,13 @@ streamlit run app.py
 Use the included sample tracking CSV to test the kinematic analysis layer immediately:
 
 ```bash
-python analyze_tracks.py examples/sample_tracks.csv --fps 60 --min-det 3
+python analyze_tracks.py examples/sample_tracks.csv --fps 240 --px-per-meter 200 --min-det 3
 ```
 
 ### 3. End-to-End CLI Pipeline
 
 ```bash
-python run_pipeline_e2e.py --video path/to/trial.mp4 --trial-mode --capture-fps 1000 --playback-fps 30
+python run_pipeline_e2e.py --video path/to/trial.mp4 --trial-mode --imgsz 1280 --conf 0.35 --capture-fps 1000 --playback-fps 30
 ```
 
 ---
