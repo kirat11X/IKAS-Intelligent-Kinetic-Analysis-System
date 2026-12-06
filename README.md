@@ -69,7 +69,7 @@ Two **YOLOv8m** models are trained for 100 epochs (`batch=2`) on unified single-
 - **Use Detection (`YOLOv8m`)** when you only need fast bounding boxes and 2D trajectories.
 - Both models can be selected directly in the Streamlit sidebar (**Model Variant** dropdown) or uploaded as custom `.pt`/`.onnx` weights.
 
-> **Dataset Note:** Adjacent fragment datasets (including stone and glass fragment sources) were intentionally unified under a single `rock_fragment` class (ID `0`) to improve shape generalization across varied textures and lighting.
+> **Dataset Note:** Adjacent fragment datasets (including stone, rock, and glass fragment sources) were intentionally unified under a single `rock_fragment` class (ID `0`) to improve shape generalization across varied textures and lighting. The curated rock/fragment `data/` subsets (19 subsets, ~1.8 GB) are hosted on [Hugging Face Datasets](https://huggingface.co/datasets/kritansh/IKAS-Intelligent-Kinetic-Analysis-System), and base YOLO checkpoints (`yolov8m.pt`, `yolov8m-seg.pt`, `yolov8x-seg.pt`, `yolo11n.pt`, `yolo26n.pt`) are available under `base_models/` on [Hugging Face Models](https://huggingface.co/kritansh/IKAS-Intelligent-Kinetic-Analysis-System). *(Raw multi-GB datasets, offline wheels, and model weights are hosted on Hugging Face rather than GitHub due to GitHub's 100 MB file limit.)*
 
 ![Segmentation Training Results](assets/results.png)
 
