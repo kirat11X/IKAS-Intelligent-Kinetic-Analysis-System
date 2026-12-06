@@ -16,6 +16,24 @@ An end-to-end computer vision and scientific-Python R&D pipeline for **instance 
 
 ---
 
+## Working Outputs & Showcase
+
+Real inference and kinematic analysis outputs across high-speed trials, falling rocks, and outdoor gravel scenes:
+
+| Dashboard: Analysis Results & Velocity Summary | Dashboard: Speed & Trajectory Kinematics |
+| :---: | :---: |
+| ![UI Analysis Results](assets/showcase_ui_results.png) | ![UI Kinematic Plots](assets/showcase_ui_plots.png) |
+
+| High-Speed 50,000 FPS Fragmentation | Falling Rock Segmentation & Tracking |
+| :---: | :---: |
+| ![High-Speed Egg Impact](assets/showcase_highspeed_egg.png) | ![Falling Rocks](assets/showcase_falling_rocks.png) |
+
+| High-Speed Small-Debris Tracking | Dense Outdoor Gravel Detection |
+| :---: | :---: |
+| ![Debris Tracking](assets/showcase_debris_tracking.png) | ![Gravel Field](assets/showcase_gravel_field.png) |
+
+---
+
 ## Architecture
 
 ```mermaid
@@ -53,6 +71,9 @@ Two **YOLOv8m** models are trained for 100 epochs (`batch=2`) on unified single-
 > **Dataset Note:** Adjacent fragment datasets (including stone and glass fragment sources) were intentionally unified under a single `rock_fragment` class (ID `0`) to improve shape generalization across varied textures and lighting.
 
 ![Segmentation Training Results](assets/results.png)
+
+- **Segmentation training logs:** [`ikas_project/fragment_segmentation/results.csv`](ikas_project/fragment_segmentation/results.csv) | [`assets/results.png`](assets/results.png)
+- **Detection training logs:** [`ikas_project/fragment_detection/results.csv`](ikas_project/fragment_detection/results.csv) | [`assets/detection_results.png`](assets/detection_results.png)
 
 <details>
 <summary>Detection Training Results & Validation Confusion Matrix</summary>
