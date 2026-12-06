@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/ikas_logo.png" alt="IKAS — Intelligent Kinetic Analysis System" width="760"/>
+</p>
+
 # Rock Fragment Detection & Kinetic Analysis (IKAS)
 
 An end-to-end computer vision and scientific-Python R&D pipeline for **instance segmentation, multi-object tracking, and 2D/pseudo-3D kinematic analysis** of rock fragments and fast-moving objects in high-speed trial video (e.g., falling rocks, projectile trials, and debris dispersion).

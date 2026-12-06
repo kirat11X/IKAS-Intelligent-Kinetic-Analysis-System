@@ -24,13 +24,26 @@ def _h264_encoder() -> str:
         return "libopenh264"
     return "libx264" if " libx264 " in out else "libopenh264"
 
+# Brand assets
+_ASSETS_DIR = Path(__file__).resolve().parent / "assets"
+_ICON_PATH = _ASSETS_DIR / "ikas_icon.png"
+_LOGO_PATH = _ASSETS_DIR / "ikas_logo.png"
+_SIDEBAR_LOGO_PATH = _ASSETS_DIR / "ikas_sidebar.png"
+
 # Set up page
 st.set_page_config(
     page_title="IKAS: Intelligent Kinetic Analysis System",
-    page_icon="💥",
+    page_icon=str(_ICON_PATH) if _ICON_PATH.exists() else "🪨",
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+if hasattr(st, "logo") and _SIDEBAR_LOGO_PATH.exists():
+    st.logo(
+        str(_SIDEBAR_LOGO_PATH),
+        size="large",
+        icon_image=str(_ICON_PATH) if _ICON_PATH.exists() else None,
+    )
 
 # Premium Custom CSS
 st.markdown("""
@@ -130,8 +143,16 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # Application Header
-st.title("Intelligent Kinetic Analysis System")
-st.markdown("### Advanced Fragment Tracking & High-Velocity Outlier Detection Pipeline")
+if _LOGO_PATH.exists():
+    col_logo, col_title = st.columns([1.4, 3.6], vertical_alignment="center")
+    with col_logo:
+        st.image(str(_LOGO_PATH), use_container_width=True)
+    with col_title:
+        st.title("Intelligent Kinetic Analysis System")
+        st.markdown("### Fragment Segmentation, Tracking & Kinematic Analysis Pipeline")
+else:
+    st.title("Intelligent Kinetic Analysis System")
+    st.markdown("### Fragment Segmentation, Tracking & Kinematic Analysis Pipeline")
 st.markdown("Upload high-speed trial footage to automatically compute spatio-temporal trajectories, analyze fragmentation kinematics, and flag high-velocity outlier tracks.")
 
 with st.expander("📖 Calibration Reference & Recommended Settings (Good GPU / Best Output)", expanded=False):
@@ -160,8 +181,10 @@ st.markdown("---")
 
 # Sidebar Configuration
 with st.sidebar:
-   
-    st.header("IKAS")
+    if _SIDEBAR_LOGO_PATH.exists():
+        st.image(str(_SIDEBAR_LOGO_PATH), use_container_width=True)
+    else:
+        st.header("IKAS")
     st.header("⚙️ Pipeline Configuration")
     
     st.subheader("Camera Optics")
