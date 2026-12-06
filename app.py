@@ -3,6 +3,26 @@ import subprocess
 import shutil
 from pathlib import Path
 import json
+import re
+import sys
+
+
+def _upload_path(upload_dir: Path, client_name: str) -> Path:
+    """Sanitize uploaded filenames so browser-supplied paths cannot traverse outside upload_dir."""
+    name = re.sub(r"[^\w.-]+", "_", Path(client_name.replace("\\", "/")).name).lstrip(".")
+    path = upload_dir / (name or "upload")
+    if not path.resolve().is_relative_to(upload_dir.resolve()):
+        raise ValueError(f"Unsafe upload name: {client_name!r}")
+    return path
+
+
+def _h264_encoder() -> str:
+    """Select libx264 when ffmpeg supports it (Debian/Docker), else fall back to libopenh264."""
+    try:
+        out = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout
+    except OSError:
+        return "libopenh264"
+    return "libx264" if " libx264 " in out else "libopenh264"
 
 # Set up page
 st.set_page_config(
@@ -223,14 +243,14 @@ if run_button:
         upload_dir.mkdir(parents=True, exist_ok=True)
 
         # Save video
-        video_path = upload_dir / uploaded_video.name
+        video_path = _upload_path(upload_dir, uploaded_video.name)
         with open(video_path, "wb") as f:
             f.write(uploaded_video.getbuffer())
 
         # Save GT if provided
         gt_path = None
         if uploaded_gt is not None:
-            gt_path = upload_dir / uploaded_gt.name
+            gt_path = _upload_path(upload_dir, uploaded_gt.name)
             with open(gt_path, "wb") as f:
                 f.write(uploaded_gt.getbuffer())
 
@@ -239,7 +259,7 @@ if run_button:
 
         # ── Build command ────────────────────────────────────────────
         cmd = [
-            "python", "run_pipeline_e2e.py",
+            sys.executable, "run_pipeline_e2e.py",
             "--video", str(video_path),
             "--focal-length", str(focal_length),
             "--distance", str(distance),
@@ -405,7 +425,7 @@ if run_button:
                             [
                                 "ffmpeg", "-y",
                                 "-i", str(tracked_video),
-                                "-c:v", "libopenh264",
+                                "-c:v", _h264_encoder(),
                                 "-movflags", "+faststart",
                                 "-an",                      # no audio track
                                 str(web_video),
