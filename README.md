@@ -6,6 +6,12 @@
 
 An end-to-end computer vision and scientific-Python R&D pipeline for **instance segmentation, multi-object tracking, and 2D/pseudo-3D kinematic analysis** of rock fragments and fast-moving objects in high-speed trial video (e.g., falling rocks, projectile trials, and debris dispersion).
 
+## Project Basics
+
+**IKAS** performs **non-contact detection and speed measurement using cameras instead of physical measurement of objects.** Rather than relying on manual physical measurements, catch trays, or contact sensors to measure fragment sizes, displacements, and velocities, the pipeline extracts:
+- **Automated Visual Detection & Segmentation** directly from high-speed or standard video frames.
+- **Camera-Based Speed Estimation** by tracking each object across frames and converting pixel motion into physical units ($\text{m/s}$) using camera optics (focal length, sensor width, distance) or 4-point perspective homography combined with the camera's capture frame rate.
+
 ![Demo Tracking Output](assets/demo.gif)
 
 ---
